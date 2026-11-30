@@ -22,54 +22,12 @@
     for (const t of f.tools) TOOL_FAMILY[t] = f.id;
   window.TOOL_FAMILY = TOOL_FAMILY;
 
-  // ── Default settings ──────────────────────────────────────────────────────────
-  const DEFAULT_SETTINGS = {
-    instruments: {
-      turn_complete: 'bell', input_required: 'pling',
-      read: 'hat', write: 'bass', edit: 'pling',
-      bash_git: 'harp', bash_run: 'harp', bash_other: 'hat',
-      grep_glob: 'snare', agent: 'bell', other: 'kick',
-      web: 'bell', tokens: 'snare', words: 'hat',
-      tool_error: 'buzz', api_error: 'buzz',
-      human_turn: 'bell', interrupt: 'buzz', compact: 'woodblock',
-      permission: 'hat', mode_shift: 'hat',
-      chirp: 'tom', attachment: 'woodblock', scaffold: 'hat',
-      thinking: 'shaker',
-    },
-    scale:       'dorian',
-    octave:      0,
-    octaves: {
-      read:-2, write:0, edit:-1, bash_git:0, bash_run:1, bash_other:0,
-      grep_glob:0, agent:-1, other:0, web:0, tokens:0, words:0,
-      turn_complete:0, input_required:0, thinking:0, human_turn:-1, interrupt:-1,
-      chirp:0, compact:0, permission:0, mode_shift:0, attachment:0,
-      scaffold:0, tool_error:0, api_error:0,
-    },
-    noteMode:    'random',
-    bpm:         120,
-    beatsPerBar: 4,
-    clickTrack:  false,
-    soundEnabled: false,
-    clickVol:    0.15,
-    filter: { mutedFamilies: [], mutedProjects: [] },
-  };
-
-  function _load() {
-    try {
-      const raw = localStorage.getItem('kaaro-audio-settings');
-      if (!raw) return JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
-      const s = JSON.parse(raw);
-      return {
-        ...DEFAULT_SETTINGS, ...s,
-        instruments: { ...DEFAULT_SETTINGS.instruments, ...(s.instruments || {}) },
-        octaves:     { ...DEFAULT_SETTINGS.octaves, ...(s.octaves || {}) },
-        filter:      { ...DEFAULT_SETTINGS.filter,      ...(s.filter || {}) },
-      };
-    } catch { return JSON.parse(JSON.stringify(DEFAULT_SETTINGS)); }
+  // ── Settings (defaults and merge rules: client-core AUDIO_DEFAULTS / loadAudioSettings)
+  function stored(key) {
+    try { return localStorage.getItem(key); } catch { return null; }
   }
 
-  window.AUDIO_SETTINGS = _load();
-  window.AUDIO_DEFAULTS = DEFAULT_SETTINGS;
+  window.AUDIO_SETTINGS = loadAudioSettings(stored('kaaro-audio-settings'));
 
   // ── Audio profile (mapping rules + timbre overrides) ──────────────────────────
   const DEFAULT_PROFILE = { mappings: [], timbre: {}, scale: null, noteMode: null, bpm: null };

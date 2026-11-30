@@ -314,8 +314,7 @@
 
   // ── Reset ─────────────────────────────────────────────────────────────────────
   window._apReset = function() {
-    const d = window.AUDIO_DEFAULTS;
-    window.AUDIO_SETTINGS = JSON.parse(JSON.stringify(d));
+    window.AUDIO_SETTINGS = loadAudioSettings(null);
     try { localStorage.removeItem('kaaro-audio-settings'); } catch {}
     if (window.setClickTrack) window.setClickTrack(false);
     expanded.clear();

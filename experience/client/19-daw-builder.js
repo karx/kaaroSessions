@@ -906,27 +906,7 @@
       name: 'Calm Groove',
       tag: 'Dorian · Warm harp · Gentle percussion',
       desc: 'Warm harp, bass and low bells with shaker, tom and woodblock accents. Random Dorian notes.',
-      settings: {
-        scale: 'dorian', noteMode: 'random', octave: 0, clickTrack: false,
-        instruments: {
-          read:'hat', write:'bass', edit:'pling',
-          bash_git:'harp', bash_run:'harp', bash_other:'hat',
-          grep_glob:'snare', agent:'bell', other:'kick',
-          web:'bell', tokens:'snare', words:'hat',
-          turn_complete:'bell', input_required:'pling', thinking:'shaker',
-          human_turn:'bell', chirp:'tom', compact:'woodblock',
-          permission:'hat', mode_shift:'hat', attachment:'woodblock',
-          scaffold:'hat', tool_error:'buzz', api_error:'buzz', interrupt:'buzz',
-        },
-        octaves: {
-          read:-2, write:0, edit:-1,
-          bash_git:0, bash_run:1, bash_other:0,
-          grep_glob:0, agent:-1, other:0, web:0, tokens:0, words:0,
-          turn_complete:0, input_required:0, thinking:0, human_turn:-1,
-          chirp:0, compact:0, permission:0, mode_shift:0, attachment:0,
-          scaffold:0, tool_error:0, api_error:0, interrupt:-1,
-        },
-      },
+      settings: CALM_GROOVE, // the default sound (client-core)
       mappings: [
         { match: { key:'read' }, set: { volMult:1 } },
         { match: { key:'write' }, set: { volMult:1 } },
@@ -1042,18 +1022,9 @@
     },
   ];
 
-  // A preset is a full replace from the defaults, so the result never depends on
-  // the previous preset or on earlier Synth-tab edits.
+  // A preset is a full replace from the defaults (client-core presetSettings).
   function applyPreset(preset) {
-    if (window.updateAudioSettings) window.updateAudioSettings({
-      ...preset.settings,
-      instruments: { ...window.AUDIO_DEFAULTS?.instruments, ...preset.settings.instruments },
-      octave: preset.settings.octave ?? 0,
-      octaves: {
-        ...Object.fromEntries(Object.keys(window.AUDIO_SETTINGS?.octaves || {}).map(key => [key, 0])),
-        ...(preset.settings.octaves || {}),
-      },
-    });
+    if (window.updateAudioSettings) window.updateAudioSettings(presetSettings(preset));
     if (window.updateAudioProfile)  window.updateAudioProfile({ mappings: preset.mappings });
     // Sync header BPM display
     const bpmSlider = document.getElementById('daw-bpm');

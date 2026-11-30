@@ -203,14 +203,3 @@ test('Calm Groove preset restores the screenshot instruments and octaves', () =>
   assert.equal(settings.octave, 0);
   assert.equal(settings.clickTrack, false);
 });
-
-test('Applying a preset replaces instruments from the defaults — earlier choices do not leak through', () => {
-  const fresh = daw();
-  fresh.applyPreset('Cognitive Flow');
-  const edited = daw();
-  edited.window.updateAudioSettings({ instruments: { thinking: 'flute', web: 'off', human_turn: 'kick' } });
-  edited.applyPreset('Thrash Detector');
-  edited.applyPreset('Cognitive Flow');
-  assert.deepEqual(edited.settings().instruments, fresh.settings().instruments);
-  assert.equal(fresh.settings().instruments.thinking, 'shaker');
-});

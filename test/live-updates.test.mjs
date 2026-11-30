@@ -13,7 +13,6 @@ import { LIVE_COGNITION_EVENTS, LIVE_PLAYPULSE_EVENTS } from '../experience/clie
 import { loadPage, dawDocument } from './helpers/browser-page.mjs';
 
 const liveSrc = fs.readFileSync(new URL('../experience/client/13-live-updates.js', import.meta.url), 'utf8');
-const audioSrc = fs.readFileSync(new URL('../experience/client/14-pulse-audio.js', import.meta.url), 'utf8');
 const captureSrc = fs.readFileSync(new URL('../scripts/capture-live-feed.mjs', import.meta.url), 'utf8');
 
 test('DAW subscribes to and forwards every event played by Graph exactly once', () => {
@@ -53,9 +52,11 @@ test('LIVE_PLAYPULSE_EVENTS — thinking in, unknown/silent/tool_result out', ()
 });
 
 test('14-pulse-audio — thinking has a bell fallback and Calm Groove shaker default', () => {
-  assert.match(audioSrc, /thinking:\s*\{\s*instrument:\s*'bell'/);
-  assert.match(audioSrc, /thinking:\s*'shaker'/);
-  assert.match(audioSrc, /tools:\s*\[[^\]]*'thinking'/);
+  const { window } = loadPage(['14-pulse-audio.js']);
+  assert.equal(window.AUDIO_SETTINGS.instruments.thinking, 'shaker');
+  assert.equal(window.TOOL_FAMILY.thinking, 'context');
+  delete window.AUDIO_SETTINGS.instruments.thinking;
+  assert.equal(window.resolveSonicForEvent('thinking', {}).instrument, 'bell');
 });
 
 test('capture-live-feed — playPulse set is LIVE_PLAYPULSE_EVENTS', () => {

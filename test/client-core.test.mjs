@@ -1425,3 +1425,47 @@ test('strHash — stable djb2-xor hash; empty input hashes to 0', async () => {
   assert.equal(strHash('a'), 177604);
   assert.equal(strHash('src/app.js'), strHash('src/app.js'));
 });
+
+test('loadAudioSettings — missing or unreadable saves give a fresh copy of the defaults', async () => {
+  const { loadAudioSettings, AUDIO_DEFAULTS } = await import('../experience/client-core.mjs');
+  for (const raw of [null, undefined, '', '{invalid', 'null', '42']) {
+    const settings = loadAudioSettings(raw);
+    assert.deepEqual(settings, AUDIO_DEFAULTS, String(raw));
+    settings.instruments.read = 'kick';
+    settings.filter.mutedFamilies.push('file');
+  }
+  assert.notEqual(AUDIO_DEFAULTS.instruments.read, 'kick', 'callers can mutate their copy safely');
+  assert.deepEqual(AUDIO_DEFAULTS.filter.mutedFamilies, []);
+});
+
+test('loadAudioSettings — saved values win; instrument, octave and filter maps merge key by key', async () => {
+  const { loadAudioSettings, AUDIO_DEFAULTS } = await import('../experience/client-core.mjs');
+  const settings = loadAudioSettings(JSON.stringify({
+    scale: 'blues', instruments: { thinking: 'flute' }, octaves: { read: 1 }, filter: { mutedProjects: ['p'] },
+  }));
+  assert.equal(settings.scale, 'blues');
+  assert.equal(settings.instruments.thinking, 'flute');
+  assert.equal(settings.instruments.chirp, AUDIO_DEFAULTS.instruments.chirp);
+  assert.equal(settings.octaves.read, 1);
+  assert.equal(settings.octaves.human_turn, AUDIO_DEFAULTS.octaves.human_turn);
+  assert.deepEqual(settings.filter, { mutedFamilies: [], mutedProjects: ['p'] });
+});
+
+test('presetSettings — a full replace from the defaults: unnamed instruments default, unnamed octaves 0', async () => {
+  const { presetSettings, AUDIO_DEFAULTS } = await import('../experience/client-core.mjs');
+  const applied = presetSettings({ settings: { scale: 'blues', bpm: 90, instruments: { read: 'kick' }, octaves: { read: 2 } } });
+  assert.equal(applied.scale, 'blues');
+  assert.equal(applied.bpm, 90);
+  assert.deepEqual(applied.instruments, { ...AUDIO_DEFAULTS.instruments, read: 'kick' });
+  assert.equal(applied.octave, 0);
+  assert.deepEqual(applied.octaves,
+    Object.fromEntries(Object.keys(AUDIO_DEFAULTS.octaves).map(key => [key, key === 'read' ? 2 : 0])));
+});
+
+test('CALM_GROOVE — the default sound: applying it as a preset restores the defaults', async () => {
+  const { presetSettings, CALM_GROOVE, AUDIO_DEFAULTS } = await import('../experience/client-core.mjs');
+  const applied = presetSettings({ settings: CALM_GROOVE });
+  for (const key of ['scale', 'noteMode', 'octave', 'clickTrack', 'instruments', 'octaves']) {
+    assert.deepEqual(applied[key], AUDIO_DEFAULTS[key], key);
+  }
+});

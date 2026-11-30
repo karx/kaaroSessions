@@ -873,6 +873,72 @@ export function notificationNotes(event, { rootMidi, intervals, bpm }) {
   return degrees.map((degree, i) => ({ hz: degreeHz(rootMidi, intervals, degree), offset: i * step }));
 }
 
+// ── Sound settings ────────────────────────────────────────────────────────────
+
+/** Calm Groove — the sound a fresh visit starts with, and the DAW preset of that name. */
+export const CALM_GROOVE = {
+  scale: 'dorian', noteMode: 'random', octave: 0, clickTrack: false,
+  instruments: {
+    turn_complete: 'bell', input_required: 'pling',
+    read: 'hat', write: 'bass', edit: 'pling',
+    bash_git: 'harp', bash_run: 'harp', bash_other: 'hat',
+    grep_glob: 'snare', agent: 'bell', other: 'kick',
+    web: 'bell', tokens: 'snare', words: 'hat',
+    tool_error: 'buzz', api_error: 'buzz',
+    human_turn: 'bell', interrupt: 'buzz', compact: 'woodblock',
+    permission: 'hat', mode_shift: 'hat',
+    chirp: 'tom', attachment: 'woodblock', scaffold: 'hat',
+    thinking: 'shaker',
+  },
+  octaves: {
+    read: -2, write: 0, edit: -1, bash_git: 0, bash_run: 1, bash_other: 0,
+    grep_glob: 0, agent: -1, other: 0, web: 0, tokens: 0, words: 0,
+    turn_complete: 0, input_required: 0, thinking: 0, human_turn: -1, interrupt: -1,
+    chirp: 0, compact: 0, permission: 0, mode_shift: 0, attachment: 0,
+    scaffold: 0, tool_error: 0, api_error: 0,
+  },
+};
+
+/** Everything a fresh visit starts with. Shared — callers take copies (loadAudioSettings). */
+export const AUDIO_DEFAULTS = {
+  ...CALM_GROOVE,
+  bpm: 120, beatsPerBar: 4, clickVol: 0.15, soundEnabled: false,
+  filter: { mutedFamilies: [], mutedProjects: [] },
+};
+
+/**
+ * Saved settings (the raw localStorage string) over the defaults, merging the
+ * instrument / octave / filter maps key by key. Missing or unreadable → defaults.
+ * Always a fresh object the caller may mutate.
+ */
+export function loadAudioSettings(raw) {
+  let saved;
+  try { saved = JSON.parse(raw); } catch { saved = null; }
+  if (!saved || typeof saved !== 'object') saved = {};
+  const d = structuredClone(AUDIO_DEFAULTS);
+  return {
+    ...d, ...saved,
+    instruments: { ...d.instruments, ...saved.instruments },
+    octaves:     { ...d.octaves,     ...saved.octaves },
+    filter:      { ...d.filter,      ...saved.filter },
+  };
+}
+
+/**
+ * The settings a preset applies: a full replace from the defaults, so the result
+ * never depends on the previous preset or on earlier Synth-tab edits. Instruments
+ * it doesn't name take the default; octaves it doesn't name return to 0.
+ */
+export function presetSettings({ settings }) {
+  const neutralOctaves = Object.fromEntries(Object.keys(AUDIO_DEFAULTS.octaves).map(key => [key, 0]));
+  return {
+    ...settings,
+    instruments: { ...AUDIO_DEFAULTS.instruments, ...settings.instruments },
+    octave: settings.octave ?? 0,
+    octaves: { ...neutralOctaves, ...settings.octaves },
+  };
+}
+
 export function voicePriority(v) {
   const key = v?.sonic?.key || v?.key || '';
   const event = v?.meta?.event || v?.event || '';
