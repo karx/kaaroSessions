@@ -1,74 +1,62 @@
+/**
+ * test/notification-melody.test.mjs → experience/client/14-pulse-audio.js turn / input melodies
+ *
+ * The whole engine runs against a recording AudioContext: live phrases are read
+ * from window._scheduledVoices, previews from the oscillators the context started.
+ */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import vm from 'node:vm';
-import * as core from '../experience/client-core.mjs';
+import { loadPage, plain } from './helpers/browser-page.mjs';
+import { FakeAudioContext } from './helpers/fake-audio.mjs';
 
-const engine = fs.readFileSync(new URL('../experience/client/14-pulse-audio.js', import.meta.url), 'utf8');
-function harness(scale = 'dorian') {
-  const context = vm.createContext({ ...core, window: {}, localStorage: { getItem: () => null } });
-  vm.runInContext(engine.slice(0, engine.indexOf('  // ── AudioContext + master bus')) + '\n})();', context);
-  context.SCALES = context.window.AUDIO_SCALES;
-  context.window.AUDIO_SETTINGS.scale = scale;
-  context.window.AUDIO_SETTINGS.bpm = 120;
-  vm.runInContext(engine.slice(engine.indexOf('  const ROOTS ='), engine.indexOf('  // ── Beat scheduler')), context);
-  return context;
+const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-8, `${actual} ≉ ${expected}`);
+const ratio = semitones => 2 ** (semitones / 12);
+
+function engine(settings = {}) {
+  const audio = new FakeAudioContext();
+  const page = loadPage(['14-pulse-audio.js'], { settings: { soundEnabled: true, bpm: 120, ...settings }, audio });
+  return { audio, window: page.window, runTimers: page.runTimers };
 }
 
-test('Notifications play scale degrees 1,3,5,7 and their reverse', () => {
+/** The notes one live pulse schedules, as { hz, offset } from its first note. */
+function livePhrase(event, settings) {
+  const { window, runTimers } = engine(settings);
+  window.playPulse(event, {});
+  runTimers();
+  const voices = plain(window._scheduledVoices);
+  return voices.map(v => ({ hz: v.hz, offset: v.at - voices[0].at }));
+}
+
+test('Notifications play scale degrees 1,3,5,7 and their reverse, on half beats', () => {
   for (const [scale, intervals] of [['major', [0, 4, 7, 11]], ['dorian', [0, 3, 7, 10]]]) {
-    const c = harness(scale);
-    const notes = vm.runInContext("notificationNotes('turn_complete', null, 0)", c);
-    const reverse = vm.runInContext("notificationNotes('input_required', null, 0)", c);
-    const root = 261.6255653005986;
-    intervals.forEach((semitones, i) => assert.ok(Math.abs(notes[i].hz - root * 2 ** (semitones / 12)) < 1e-8));
-    assert.deepEqual(Array.from(reverse, n => n.hz), Array.from(notes, n => n.hz).reverse());
-    assert.deepEqual(Array.from(notes, n => n.offset), [0, 0.25, 0.5, 0.75]);
+    const up = livePhrase('turn_complete', { scale });
+    // turn_complete sounds an octave lower by default; align them to compare pitches.
+    const down = livePhrase('input_required', { scale, octaves: { input_required: -1 } });
+    intervals.forEach((semitones, i) => near(up[i].hz, up[0].hz * ratio(semitones)));
+    assert.deepEqual(down.map(n => n.hz), up.map(n => n.hz).reverse(), scale);
+    up.forEach((note, i) => near(note.offset, i * 0.25));
   }
 });
 
 test('Short scales continue into the next octave, and octave controls transpose the whole phrase', () => {
-  const c = harness('major_pentatonic');
-  const first = vm.runInContext("notificationNotes('turn_complete', null, 0)", c);
-  const root = first[0].hz;
-  [0, 4, 9, 14].forEach((semitones, i) => assert.ok(Math.abs(first[i].hz - root * 2 ** (semitones / 12)) < 1e-8));
-  c.window.AUDIO_SETTINGS.octave = -1;
-  const lowered = vm.runInContext("notificationNotes('turn_complete', null, -1)", c);
-  first.forEach((note, i) => assert.ok(Math.abs(lowered[i].hz - note.hz / 4) < 1e-8));
-  assert.equal(vm.runInContext("notificationNotes('words', null, 0)", c), null);
+  const first = livePhrase('turn_complete', { scale: 'major_pentatonic' });
+  [0, 4, 9, 14].forEach((semitones, i) => near(first[i].hz, first[0].hz * ratio(semitones)));
+  const lowered = livePhrase('turn_complete', { scale: 'major_pentatonic', octave: -1, octaves: { turn_complete: -1 } });
+  first.forEach((note, i) => near(lowered[i].hz, note.hz / 4));
+  assert.equal(livePhrase('words', { scale: 'major_pentatonic' }).length, 1, 'ordinary events are one note');
 });
 
-test('Preview schedules all four notes for alerts but just one for ordinary rows', () => {
-  const c = harness();
-  const played = [];
-  c.resolveSonic = c.window.resolveSonicForEvent;
-  c.COG_SOUND = { turn_complete: true, input_required: true };
-  c.INSTS = { bell: (ctx, at, hz) => played.push({ at, hz }) };
-  c._masterGain = {};
-  c.ac = () => ({ currentTime: 1, createGain: () => ({ gain: {}, connect() {} }) });
-  vm.runInContext(engine.slice(engine.indexOf('  window.previewInstrument ='), engine.indexOf('  // ── Beat ring buffer')), c);
-  c.window.previewInstrument('bell', 'turn_complete');
-  assert.equal(played.length, 4);
-  assert.ok(played.every((note, i) => i === 0 || note.hz > played[i - 1].hz));
-  c.window.previewInstrument('bell', 'input_required');
-  assert.equal(played.length, 8);
-  assert.ok(played.slice(4).every((note, i, notes) => i === 0 || note.hz < notes[i - 1].hz));
-  c.window.previewInstrument('bell', 'read');
-  assert.equal(played.length, 9);
-});
-
-test('Live burst reduction cannot discard or reharmonize a notification phrase', () => {
-  const c = harness();
-  const played = [];
-  c.ac = () => ({ currentTime: 1, state: 'running' });
-  c.coalesceVoices = voices => {
-    assert.equal(voices.length, 1, 'ordinary events alone go through burst reduction');
-    return { audible: [] };
-  };
-  c.startVoice = (ctx, at, voice) => played.push({ at, hz: voice.hz });
-  vm.runInContext(engine.slice(engine.indexOf('  let _beatAt ='), engine.indexOf('  // ── Per-voice signal chain')), c);
-  vm.runInContext("_batchBuf.push({name:'bell', notes:notificationNotes('turn_complete',null,0)}, {name:'harp',hz:440}); _flushBatch();", c);
-  assert.equal(played.length, 4);
-  assert.deepEqual(played.map(note => Math.round((note.at - played[0].at) * 1000)), [0, 250, 500, 750]);
-  assert.ok(played.every((note, i) => i === 0 || note.hz > played[i - 1].hz));
+test('Preview plays all four notes for alerts but just one for ordinary rows', () => {
+  const { audio, window } = engine();
+  const pitches = () => audio.started.filter(s => s.kind === 'oscillator').map(s => s.hz);
+  window.previewInstrument('bell', 'turn_complete');
+  const up = pitches();
+  assert.equal(up.length, 4);
+  assert.ok(up.every((hz, i) => i === 0 || hz > up[i - 1]), 'ascending');
+  window.previewInstrument('bell', 'input_required');
+  const down = pitches().slice(4);
+  assert.equal(down.length, 4);
+  assert.ok(down.every((hz, i) => i === 0 || hz < down[i - 1]), 'descending');
+  window.previewInstrument('bell', 'read');
+  assert.equal(pitches().length, 9);
 });

@@ -693,6 +693,7 @@
     snare: 0.12, kick: 0.25, hat: 0.04, buzz: 0.27,
     rimshot: 0.045, clap: 0.164, shaker: 0.085, tom: 0.34, woodblock: 0.12, marimba: 0.8,
   };
+  window.INST_DUR = INST_DUR;
 
   window.previewInstrument = function (name, key) {
     const fn = INSTS[name]; if (!fn) return;
