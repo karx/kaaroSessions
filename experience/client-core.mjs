@@ -832,6 +832,47 @@ export function playableInstrument(name) {
   return INSTRUMENT_FALLBACK[name] || 'harp';
 }
 
+// ── Pitch ─────────────────────────────────────────────────────────────────────
+// Shared by the live engine (14-pulse-audio.js) and the simulator (audio-sim.mjs).
+
+/** Scale intervals in semitones above the root. */
+export const AUDIO_SCALES = {
+  major_pentatonic: [0, 2, 4, 7, 9],
+  minor_pentatonic: [0, 3, 5, 7, 10],
+  blues:            [0, 3, 5, 6, 7, 10],
+  major:            [0, 2, 4, 5, 7, 9, 11],
+  dorian:           [0, 2, 3, 5, 7, 9, 10],
+};
+
+export const midiToHz = midi => 440 * 2 ** ((midi - 69) / 12);
+
+/** Pitch of a scale degree (0-based) above `rootMidi`; degrees past the scale climb an octave. */
+export function degreeHz(rootMidi, intervals, degree) {
+  const n = intervals.length;
+  return midiToHz(rootMidi + intervals[degree % n] + Math.floor(degree / n) * 12);
+}
+
+/** djb2-xor string hash — maps a file path to a stable scale degree. */
+export function strHash(s) {
+  let h = 5381;
+  if (!s) return 0;
+  for (let i = 0; i < s.length; i++) h = (((h << 5) + h) ^ s.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+const PHRASE_DEGREES = { turn_complete: [0, 2, 4, 6], input_required: [6, 4, 2, 0] };
+
+/**
+ * The notification phrase: turn complete climbs degrees 1,3,5,7 and input
+ * required descends them, one note per half beat. Null for any other event.
+ */
+export function notificationNotes(event, { rootMidi, intervals, bpm }) {
+  const degrees = PHRASE_DEGREES[event];
+  if (!degrees) return null;
+  const step = 30 / (bpm || 120);
+  return degrees.map((degree, i) => ({ hz: degreeHz(rootMidi, intervals, degree), offset: i * step }));
+}
+
 export function voicePriority(v) {
   const key = v?.sonic?.key || v?.key || '';
   const event = v?.meta?.event || v?.event || '';
