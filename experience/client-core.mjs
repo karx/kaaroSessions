@@ -832,6 +832,113 @@ export function playableInstrument(name) {
   return INSTRUMENT_FALLBACK[name] || 'harp';
 }
 
+// ── Pitch ─────────────────────────────────────────────────────────────────────
+// Shared by the live engine (14-pulse-audio.js) and the simulator (audio-sim.mjs).
+
+/** Scale intervals in semitones above the root. */
+export const AUDIO_SCALES = {
+  major_pentatonic: [0, 2, 4, 7, 9],
+  minor_pentatonic: [0, 3, 5, 7, 10],
+  blues:            [0, 3, 5, 6, 7, 10],
+  major:            [0, 2, 4, 5, 7, 9, 11],
+  dorian:           [0, 2, 3, 5, 7, 9, 10],
+};
+
+export const midiToHz = midi => 440 * 2 ** ((midi - 69) / 12);
+
+/** Pitch of a scale degree (0-based) above `rootMidi`; degrees past the scale climb an octave. */
+export function degreeHz(rootMidi, intervals, degree) {
+  const n = intervals.length;
+  return midiToHz(rootMidi + intervals[degree % n] + Math.floor(degree / n) * 12);
+}
+
+/** djb2-xor string hash — maps a file path to a stable scale degree. */
+export function strHash(s) {
+  let h = 5381;
+  if (!s) return 0;
+  for (let i = 0; i < s.length; i++) h = (((h << 5) + h) ^ s.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+const PHRASE_DEGREES = { turn_complete: [0, 2, 4, 6], input_required: [6, 4, 2, 0] };
+
+/**
+ * The notification phrase: turn complete climbs degrees 1,3,5,7 and input
+ * required descends them, one note per half beat. Null for any other event.
+ */
+export function notificationNotes(event, { rootMidi, intervals, bpm }) {
+  const degrees = PHRASE_DEGREES[event];
+  if (!degrees) return null;
+  const step = 30 / (bpm || 120);
+  return degrees.map((degree, i) => ({ hz: degreeHz(rootMidi, intervals, degree), offset: i * step }));
+}
+
+// ── Sound settings ────────────────────────────────────────────────────────────
+
+/** Calm Groove — the sound a fresh visit starts with, and the DAW preset of that name. */
+export const CALM_GROOVE = {
+  scale: 'dorian', noteMode: 'random', octave: 0, clickTrack: false,
+  instruments: {
+    turn_complete: 'bell', input_required: 'pling',
+    read: 'hat', write: 'bass', edit: 'pling',
+    bash_git: 'harp', bash_run: 'harp', bash_other: 'hat',
+    grep_glob: 'snare', agent: 'bell', other: 'kick',
+    web: 'bell', tokens: 'snare', words: 'hat',
+    tool_error: 'buzz', api_error: 'buzz',
+    human_turn: 'bell', interrupt: 'buzz', compact: 'woodblock',
+    permission: 'hat', mode_shift: 'hat',
+    chirp: 'tom', attachment: 'woodblock', scaffold: 'hat',
+    thinking: 'shaker',
+  },
+  octaves: {
+    read: -2, write: 0, edit: -1, bash_git: 0, bash_run: 1, bash_other: 0,
+    grep_glob: 0, agent: -1, other: 0, web: 0, tokens: 0, words: 0,
+    turn_complete: 0, input_required: 0, thinking: 0, human_turn: -1, interrupt: -1,
+    chirp: 0, compact: 0, permission: 0, mode_shift: 0, attachment: 0,
+    scaffold: 0, tool_error: 0, api_error: 0,
+  },
+};
+
+/** Everything a fresh visit starts with. Shared — callers take copies (loadAudioSettings). */
+export const AUDIO_DEFAULTS = {
+  ...CALM_GROOVE,
+  bpm: 120, beatsPerBar: 4, clickVol: 0.15, soundEnabled: false,
+  filter: { mutedFamilies: [], mutedProjects: [] },
+};
+
+/**
+ * Saved settings (the raw localStorage string) over the defaults, merging the
+ * instrument / octave / filter maps key by key. Missing or unreadable → defaults.
+ * Always a fresh object the caller may mutate.
+ */
+export function loadAudioSettings(raw) {
+  let saved;
+  try { saved = JSON.parse(raw); } catch { saved = null; }
+  if (!saved || typeof saved !== 'object') saved = {};
+  const d = structuredClone(AUDIO_DEFAULTS);
+  return {
+    ...d, ...saved,
+    instruments: { ...d.instruments, ...saved.instruments },
+    octaves:     { ...d.octaves,     ...saved.octaves },
+    filter:      { ...d.filter,      ...saved.filter },
+  };
+}
+
+/**
+ * The settings a preset applies: a full replace from the defaults, so the result
+ * never depends on the previous preset or on earlier Synth-tab edits. Instruments
+ * it doesn't name take the default; octaves it doesn't name return to 0.
+ */
+export function presetSettings({ settings }) {
+  const neutralOctaves = Object.fromEntries(Object.keys(AUDIO_DEFAULTS.octaves).map(key => [key, 0]));
+  return {
+    ...settings,
+    instruments: { ...AUDIO_DEFAULTS.instruments, ...settings.instruments },
+    octave: settings.octave ?? 0,
+    octaves: { ...neutralOctaves, ...settings.octaves },
+  };
+}
+
 export function voicePriority(v) {
   const key = v?.sonic?.key || v?.key || '';
   const event = v?.meta?.event || v?.event || '';

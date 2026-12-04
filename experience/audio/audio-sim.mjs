@@ -10,7 +10,7 @@
 
 import { EVENT_TYPES, toolNameToKey, playableInstrument } from './event-registry.mjs';
 import { normRecordsToPulses } from '../../hooks/pulse-transformer.mjs';
-import { humanTurnEvent } from '../client-core.mjs';
+import { humanTurnEvent, AUDIO_SCALES, degreeHz, strHash } from '../client-core.mjs';
 import { recordsToNormalized as ccNorm }   from '../../hooks/adapters/claude-code.mjs';
 import { recordsToNormalized as piNorm }   from '../../hooks/adapters/pi.mjs';
 import { recordsToNormalized as agNorm }   from '../../hooks/adapters/antigravity.mjs';
@@ -30,14 +30,8 @@ const HARNESS_CAPS = {
   'grok':        { tokens: false },
 };
 
-// ── Scales (mirrors 14-pulse-audio.js) ───────────────────────────────────────
-export const SCALES = {
-  major_pentatonic: [0, 2, 4, 7, 9],
-  minor_pentatonic: [0, 3, 5, 7, 10],
-  blues:            [0, 3, 5, 6, 7, 10],
-  major:            [0, 2, 4, 5, 7, 9, 11],
-  dorian:           [0, 2, 3, 5, 7, 9, 10],
-};
+// ── Scales (the live engine's, from client-core) ──────────────────────────────
+export const SCALES = AUDIO_SCALES;
 
 // ── Family map (derived from EVENT_TYPES for backward compat) ─────────────────
 export const TOOL_FAMILY = Object.fromEntries(
@@ -61,15 +55,6 @@ export const DEFAULT_SETTINGS = {
 };
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-
-function strHash(s) {
-  if (!s) return 0;
-  let h = 5381;
-  for (let i = 0; i < s.length; i++) h = (((h << 5) + h) ^ s.charCodeAt(i)) >>> 0;
-  return h;
-}
-
-function midiToHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
 
 function ruleMatches(rule, evType, data, key) {
   const m = rule.match || {};
@@ -180,9 +165,7 @@ export function resolveHz(data, sonic, projectRoot = 60, seqState = { idx: 0 }) 
     degree = data.where ? strHash(String(data.where)) % iv.length : 0;
   }
 
-  const idx  = ((degree % iv.length) + iv.length) % iv.length;
-  const midi = projectRoot + iv[idx] + (sonic.octave || 0) * 12;
-  return parseFloat(midiToHz(midi).toFixed(1));
+  return parseFloat(degreeHz(projectRoot + (sonic.octave || 0) * 12, iv, degree).toFixed(1));
 }
 
 // ── simulateSession ───────────────────────────────────────────────────────────

@@ -188,7 +188,17 @@ equal human prompts; each interrupt can be heard on its own.
 
 ---
 
-## Phase 4 — Determinism & test hygiene 🟡 (4.1 `2b71e23`, 4.2 `dd70e00` ✅; 4.3 follow-up)
+## Phase 4 — Determinism & test hygiene ✅ (4.1 `2b71e23`, 4.2 `dd70e00`, 4.3 follow-up branch)
+
+**4.3 landed** on `kaaro/audio-pure-logic`: `70d2753` whole-page test harness · `25feb68` pitch rules ·
+`288f461` settings + preset rule. Instead of slicing, tests load whole client files on a fake DOM +
+recording AudioContext (`test/helpers/`) and use only `window.*` APIs and clicks; pure rules moved to
+client-core with unit tests. Beyond the plan: `audio-sim` shares the same scales / pitch / hash;
+Calm Groove is one object (`CALM_GROOVE`) instead of a copy of the defaults. Octave resolution stayed
+in the engine's `resolveSonic` — reachable through `window.resolveSonicForEvent`, so no move needed.
+End hypothesis, measured: 0 comment anchors in `test/`; every `// ──` in 14/19 reworded → 2010 green.
+Each regression guard re-checked by reintroducing its bug. The engine's separate phrase path in
+`_flushBatch` turned out unobservable (burst reduction already keeps each family's top alert); kept as a guard.
 
 **Rationale.** One latent flaky test, and tests that break when a comment is reworded.
 Both cost time later.
@@ -296,3 +306,4 @@ Node 18/20/22, and every live checklist item behaves as stated.
 - 2026-11-26 — Phases 2, 3, 4.1, 4.2 landed (10 commits); 1997 green. Merge gates closed.
   Next: Phase 6 live checklist (browser + live CC session), release 1.3.0; 4.3 + 5 follow-up.
 - 2026-11-26 — Phase 5 landed (3 commits); 2002 green. Next: 4.3, Phase 6.
+- 2026-11-30 — Phase 4.3 landed (3 commits + docs) on `kaaro/audio-pure-logic`; 2010 green. Next: Phase 6.

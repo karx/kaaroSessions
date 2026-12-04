@@ -9,15 +9,6 @@
 
 (function () {
 
-  // ── Scales ─────────────────────────────────────────────────────────────────────
-  const SCALES = {
-    major_pentatonic: [0, 2, 4, 7, 9],
-    minor_pentatonic: [0, 3, 5, 7, 10],
-    blues:            [0, 3, 5, 6, 7, 10],
-    major:            [0, 2, 4, 5, 7, 9, 11],
-    dorian:           [0, 2, 3, 5, 7, 9, 10],
-  };
-
   // ── Families ──────────────────────────────────────────────────────────────────
   window.AUDIO_FAMILIES = [
     { id: 'file',    label: 'File Ops', color: '#2a6a2a', tools: ['read', 'write', 'edit', 'grep_glob'] },
@@ -31,55 +22,12 @@
     for (const t of f.tools) TOOL_FAMILY[t] = f.id;
   window.TOOL_FAMILY = TOOL_FAMILY;
 
-  // ── Default settings ──────────────────────────────────────────────────────────
-  const DEFAULT_SETTINGS = {
-    instruments: {
-      turn_complete: 'bell', input_required: 'pling',
-      read: 'hat', write: 'bass', edit: 'pling',
-      bash_git: 'harp', bash_run: 'harp', bash_other: 'hat',
-      grep_glob: 'snare', agent: 'bell', other: 'kick',
-      web: 'bell', tokens: 'snare', words: 'hat',
-      tool_error: 'buzz', api_error: 'buzz',
-      human_turn: 'bell', interrupt: 'buzz', compact: 'woodblock',
-      permission: 'hat', mode_shift: 'hat',
-      chirp: 'tom', attachment: 'woodblock', scaffold: 'hat',
-      thinking: 'shaker',
-    },
-    scale:       'dorian',
-    octave:      0,
-    octaves: {
-      read:-2, write:0, edit:-1, bash_git:0, bash_run:1, bash_other:0,
-      grep_glob:0, agent:-1, other:0, web:0, tokens:0, words:0,
-      turn_complete:0, input_required:0, thinking:0, human_turn:-1, interrupt:-1,
-      chirp:0, compact:0, permission:0, mode_shift:0, attachment:0,
-      scaffold:0, tool_error:0, api_error:0,
-    },
-    noteMode:    'random',
-    bpm:         120,
-    beatsPerBar: 4,
-    clickTrack:  false,
-    soundEnabled: false,
-    clickVol:    0.15,
-    filter: { mutedFamilies: [], mutedProjects: [] },
-  };
-
-  function _load() {
-    try {
-      const raw = localStorage.getItem('kaaro-audio-settings');
-      if (!raw) return JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
-      const s = JSON.parse(raw);
-      return {
-        ...DEFAULT_SETTINGS, ...s,
-        instruments: { ...DEFAULT_SETTINGS.instruments, ...(s.instruments || {}) },
-        octaves:     { ...DEFAULT_SETTINGS.octaves, ...(s.octaves || {}) },
-        filter:      { ...DEFAULT_SETTINGS.filter,      ...(s.filter || {}) },
-      };
-    } catch { return JSON.parse(JSON.stringify(DEFAULT_SETTINGS)); }
+  // ── Settings (defaults and merge rules: client-core AUDIO_DEFAULTS / loadAudioSettings)
+  function stored(key) {
+    try { return localStorage.getItem(key); } catch { return null; }
   }
 
-  window.AUDIO_SETTINGS = _load();
-  window.AUDIO_SCALES   = SCALES;
-  window.AUDIO_DEFAULTS = DEFAULT_SETTINGS;
+  window.AUDIO_SETTINGS = loadAudioSettings(stored('kaaro-audio-settings'));
 
   // ── Audio profile (mapping rules + timbre overrides) ──────────────────────────
   const DEFAULT_PROFILE = { mappings: [], timbre: {}, scale: null, noteMode: null, bpm: null };
@@ -346,8 +294,7 @@
 
   // ── Musical system ────────────────────────────────────────────────────────────
   const ROOTS = [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77, 79];
-  function midiToHz(m)  { return 440 * Math.pow(2, (m - 69) / 12); }
-  function activeIv()   { return SCALES[window.AUDIO_SETTINGS.scale] || SCALES.major_pentatonic; }
+  function activeIv() { return AUDIO_SCALES[window.AUDIO_SETTINGS.scale] || AUDIO_SCALES.major_pentatonic; }
 
   function projectRoot(project) {
     if (typeof GRAPH !== 'undefined' && typeof COLOR_TO_INDEX !== 'undefined') {
@@ -357,18 +304,14 @@
     return ROOTS[0];
   }
 
-  function noteHz(project, degree, octaveShift) {
-    const iv  = activeIv();
-    const idx = ((degree % iv.length) + iv.length) % iv.length;
-    const overall = Number(window.AUDIO_SETTINGS.octave) || 0;
-    return midiToHz(projectRoot(project) + iv[idx] + ((octaveShift || 0) + overall) * 12);
+  /** MIDI root for a project, moved by an event's octave plus the overall octave. */
+  function rootMidi(project, octaveShift) {
+    return projectRoot(project) + ((octaveShift || 0) + (Number(window.AUDIO_SETTINGS.octave) || 0)) * 12;
   }
 
-  function strHash(s) {
-    if (!s) return 0;
-    let h = 5381;
-    for (let i = 0; i < s.length; i++) h = (((h << 5) + h) ^ s.charCodeAt(i)) >>> 0;
-    return h;
+  function noteHz(project, degree, octaveShift) {
+    const iv = activeIv();
+    return degreeHz(rootMidi(project, octaveShift), iv, degree % iv.length);
   }
 
   let _seqIdx = 0;
@@ -380,17 +323,13 @@
     return where ? strHash(where) % iv.length : 0;
   }
 
-  function notificationNotes(event, project, octaveShift, scale) {
-    if (event !== 'turn_complete' && event !== 'input_required') return null;
-    const iv = SCALES[scale] || activeIv();
-    const degrees = event === 'turn_complete' ? [0, 2, 4, 6] : [6, 4, 2, 0];
-    const overall = Number(window.AUDIO_SETTINGS.octave) || 0;
-    const root = projectRoot(project) + ((octaveShift || 0) + overall) * 12;
-    const step = 30 / (window.AUDIO_SETTINGS.bpm || 120);
-    return degrees.map((degree, i) => ({
-      hz: midiToHz(root + iv[degree % iv.length] + Math.floor(degree / iv.length) * 12),
-      offset: i * step,
-    }));
+  /** The notification phrase for an event at this project's root; null for ordinary events. */
+  function phraseNotes(event, project, octaveShift, scale) {
+    return notificationNotes(event, {
+      rootMidi: rootMidi(project, octaveShift),
+      intervals: AUDIO_SCALES[scale] || activeIv(),
+      bpm: window.AUDIO_SETTINGS.bpm,
+    });
   }
 
   // ── Beat scheduler ────────────────────────────────────────────────────────────
@@ -410,7 +349,7 @@
     // Keep alert phrases intact: burst reduction must not drop their notes.
     const phrases = buf.filter(v => v.notes);
     const ordinary = buf.filter(v => !v.notes);
-    const scale = SCALES[window.AUDIO_SETTINGS?.scale] || SCALES.major_pentatonic;
+    const scale = activeIv();
     const { audible } = (typeof coalesceVoices === 'function')
       ? coalesceVoices(ordinary, { scale })
       : { audible: ordinary };
@@ -693,6 +632,7 @@
     snare: 0.12, kick: 0.25, hat: 0.04, buzz: 0.27,
     rimshot: 0.045, clap: 0.164, shaker: 0.085, tom: 0.34, woodblock: 0.12, marimba: 0.8,
   };
+  window.INST_DUR = INST_DUR;
 
   window.previewInstrument = function (name, key) {
     const fn = INSTS[name]; if (!fn) return;
@@ -702,7 +642,7 @@
     const event = key === 'tokens' || key === 'words' || COG_SOUND[key] ? key : 'tool_call';
     const sonic = key ? resolveSonic(event, { key }) : null;
     const octave = sonic?.octave || 0;
-    const notes = notificationNotes(key, null, octave, sonic?.scale)
+    const notes = phraseNotes(key, null, octave, sonic?.scale)
       || [{ hz: noteHz(null, 0, octave), offset: 0 }];
     for (const note of notes) {
       PERC_VOICES.has(name) ? fn(c, at + note.offset, undefined, tmpOut)
@@ -818,7 +758,7 @@
       } else if (event === 'words') {
         if (!passesFilter('words', data.project)) return;
         const name = r.instrument; if (name === 'off') return;
-        const iv  = SCALES[r.scale] || activeIv();
+        const iv  = AUDIO_SCALES[r.scale] || activeIv();
         const deg = Math.min(iv.length - 1, Math.floor((data.word_count || 0) / 15));
         const hz  = noteHz(data.project, deg, r.octave ?? 1);
         schedVoice(name, hz, 0.11 * r.volMult, r, meta);
@@ -827,7 +767,7 @@
         if (!passesFilter(r.key, data.project)) return;
         const name = r.instrument; if (name === 'off') return;
         const hz = noteHz(data.project, 0, r.octave || 0);
-        const notes = notificationNotes(event, data.project, r.octave, r.scale);
+        const notes = phraseNotes(event, data.project, r.octave, r.scale);
         schedVoice(name, notes?.[0].hz ?? hz, 0.12 * r.volMult, r, meta, notes);
       }
     } catch { /* audio must never break UI */ }

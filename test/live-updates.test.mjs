@@ -9,14 +9,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import vm from 'node:vm';
-import * as core from '../experience/client-core.mjs';
 import { LIVE_COGNITION_EVENTS, LIVE_PLAYPULSE_EVENTS } from '../experience/client-core.mjs';
+import { loadPage, dawDocument } from './helpers/browser-page.mjs';
 
 const liveSrc = fs.readFileSync(new URL('../experience/client/13-live-updates.js', import.meta.url), 'utf8');
-const audioSrc = fs.readFileSync(new URL('../experience/client/14-pulse-audio.js', import.meta.url), 'utf8');
 const captureSrc = fs.readFileSync(new URL('../scripts/capture-live-feed.mjs', import.meta.url), 'utf8');
-const dawSrc = fs.readFileSync(new URL('../experience/client/19-daw-builder.js', import.meta.url), 'utf8');
 
 test('DAW subscribes to and forwards every event played by Graph exactly once', () => {
   const listeners = new Map(), played = [];
@@ -26,10 +23,8 @@ test('DAW subscribes to and forwards every event played by Graph exactly once', 
       listeners.set(event, callback);
     }
   }
-  const context = vm.createContext({ EventSource, LIVE_PLAYPULSE_EVENTS,
-    window: { location: { protocol: 'http:' }, playPulse: (event, data) => played.push({ event, data }) },
-    document: { getElementById: () => null } });
-  vm.runInContext(dawSrc.slice(dawSrc.indexOf('  function connectLive()'), dawSrc.indexOf('  // ── Keyboard shortcuts')) + '\nconnectLive();', context);
+  const { window } = loadPage(['14-pulse-audio.js', '19-daw-builder.js'], { document: dawDocument(), globals: { EventSource } });
+  window.playPulse = (event, data) => played.push({ event, data });
   assert.deepEqual([...listeners.keys()].sort(), [...LIVE_PLAYPULSE_EVENTS].sort());
   for (const event of LIVE_PLAYPULSE_EVENTS) listeners.get(event)({ data: '{"slug":"test"}' });
   assert.equal(played.length, LIVE_PLAYPULSE_EVENTS.length);
@@ -57,9 +52,11 @@ test('LIVE_PLAYPULSE_EVENTS — thinking in, unknown/silent/tool_result out', ()
 });
 
 test('14-pulse-audio — thinking has a bell fallback and Calm Groove shaker default', () => {
-  assert.match(audioSrc, /thinking:\s*\{\s*instrument:\s*'bell'/);
-  assert.match(audioSrc, /thinking:\s*'shaker'/);
-  assert.match(audioSrc, /tools:\s*\[[^\]]*'thinking'/);
+  const { window } = loadPage(['14-pulse-audio.js']);
+  assert.equal(window.AUDIO_SETTINGS.instruments.thinking, 'shaker');
+  assert.equal(window.TOOL_FAMILY.thinking, 'context');
+  delete window.AUDIO_SETTINGS.instruments.thinking;
+  assert.equal(window.resolveSonicForEvent('thinking', {}).instrument, 'bell');
 });
 
 test('capture-live-feed — playPulse set is LIVE_PLAYPULSE_EVENTS', () => {
@@ -67,10 +64,9 @@ test('capture-live-feed — playPulse set is LIVE_PLAYPULSE_EVENTS', () => {
 });
 
 test('All Graph sounds have a visible DAW family and mixer assignment', () => {
-  const context = vm.createContext({ ...core, window: {}, localStorage: { getItem: () => null } });
-  vm.runInContext(audioSrc.slice(0, audioSrc.indexOf('  // ── AudioContext + master bus')) + '\n})();', context);
+  const { window } = loadPage(['14-pulse-audio.js']);
   for (const event of LIVE_PLAYPULSE_EVENTS) {
-    const sonic = context.window.resolveSonicForEvent(event, { key: event === 'tool_call' ? 'read' : event });
+    const sonic = window.resolveSonicForEvent(event, { key: event === 'tool_call' ? 'read' : event });
     assert.ok(['file', 'system', 'ai', 'context'].includes(sonic.fam), event + ' needs a DAW lane');
   }
 });
