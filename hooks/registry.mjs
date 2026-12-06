@@ -387,10 +387,12 @@ export const HARNESS_REGISTRY = [
     readSessionRecords: readJsonlRecords,
     roots: [COMMANDCODE_PROJECTS_ROOT],
     capabilities: {
-      tokens: false, pulse: true, trace: true,
+      // Output + uncached input. inputTokens/cacheReadTokens are the whole prompt
+      // for that request (cache is a subset); summing them recounts the window.
+      tokens: true, pulse: true, trace: true,
       context_resets: false, ai_title: true, subagent_count: false, branches: true,
       phase: true,
-      size_proxy: 'tool_calls',
+      size_proxy: 'tokens_work',
     },
     watch: {
       matchLogFile: (rel) => {

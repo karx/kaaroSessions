@@ -53,6 +53,20 @@ test('reduceSession — tool_use and file_ops', () => {
   assert.equal(s.bash_categories.git, 1);
 });
 
+test('reduceSession — command-code file tools accept filePath and absolutePath', () => {
+  const s = reduceSession([
+    { kind: 'tool_use', harness: 'command-code', ts: TS1, tool: 'read_file',
+      input: { absolutePath: '/src/a.mjs' } },
+    { kind: 'tool_use', harness: 'command-code', ts: TS1, tool: 'edit_file',
+      input: { filePath: '/src/b.mjs' } },
+    { kind: 'tool_use', harness: 'command-code', ts: TS1, tool: 'write_file',
+      input: { file_path: '/src/c.mjs' } },
+  ], { ...META, harness: 'command-code' });
+  assert.equal(s.file_ops['/src/a.mjs'].read, 1);
+  assert.equal(s.file_ops['/src/b.mjs'].edit, 1);
+  assert.equal(s.file_ops['/src/c.mjs'].write, 1);
+});
+
 test('reduceSession — tool_use with input.paths[] credits file_ops for every path, once per call', () => {
   const s = reduceSession([
     { kind: 'tool_use', harness: 'codex', ts: TS1, tool: 'apply_patch',

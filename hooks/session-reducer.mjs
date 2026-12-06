@@ -24,6 +24,8 @@ export const FILE_OP_TOOLS = {
   replaceString: 'edit',
   applyPatch: 'edit',
   read_file: 'read',
+  write_file: 'write',
+  edit_file: 'edit',
   create_file: 'write',
   insert_edit_into_file: 'edit',
   replace_string_in_file: 'edit',
@@ -32,7 +34,8 @@ export const FILE_OP_TOOLS = {
 
 
 function filePathFromInput(input = {}) {
-  return input.file_path ?? input.path ?? input.AbsolutePath ?? input.TargetFile ?? null;
+  return input.file_path ?? input.path ?? input.filePath ?? input.absolutePath
+    ?? input.AbsolutePath ?? input.TargetFile ?? null;
 }
 function emptySession(meta) {
   return {
