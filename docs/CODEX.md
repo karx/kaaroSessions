@@ -190,6 +190,6 @@ node --test
 - Codex input/cache token counters are not used for sizing or audio — see
   [Token Handling](#token-handling) above.
 - Context resets are not currently derived from Codex compaction metadata.
-- No `unknown_record` catch-all yet (matches Command Code, unlike the other six
+- No `unknown_record` catch-all yet (unlike the other seven
   adapters) — an unrecognised raw record type is silently dropped instead of
   surfacing as a kind-map coverage hole.
