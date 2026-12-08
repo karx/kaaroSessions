@@ -274,7 +274,7 @@ How each harness feeds the fields that become `thr-turn-text`:
 |---|---|---|---|---|
 | **claude-code** | Human text ≤500 from text blocks; hybrid text+tool_result keeps prose; tool-result-only → null | First user msg only (stripped) | `content_block` `block_type:'text'` | ✅ |
 | **codex** | Human `input_text` ≤500 after environment/plugin wrapper stripping | First user msg only | Assistant `output_text` and live `agent_message` → `content_block` text; reasoning → `thinking` | ✅ |
-| **command-code** | Same hybrid rules as CC | First user msg only | `text` + `reasoning`→`thinking` | ✅ |
+| **command-code** | Same hybrid rules as CC | First user msg only | `text` + `reasoning`/`thinking`→`thinking` | ✅ |
 | **grok** | every user chunk ≤500 | ≤200 if ≥8 chars | `content_block` text with **`chunk:true`** | ✅ |
 | **opencode** | — | `firstText(_parts)` (capped in trace-tree) | Assistant parts → `content_block` text; reasoning → `thinking` | ✅ |
 | **copilot** | — | `req.message.text` (capped in trace-tree) | Response items → text/thinking blocks | ✅ |

@@ -38,13 +38,13 @@ export function isBashToolName(name) {
 export function toolNameToKey(name, category = null) {
   const t = (name || '').toLowerCase().trim();
   if (['read', 'view_file', 'read_file', 'readfile'].includes(t))           return 'read';
-  if (['write', 'write_to_file', 'createfile', 'create_file'].includes(t))   return 'write';
+  if (['write', 'write_to_file', 'createfile', 'create_file', 'write_file'].includes(t)) return 'write';
   if (['edit', 'replace_file_content', 'search_replace',
        'strreplace', 'editnotebook', 'editfile', 'replacestring',
        'applypatch', 'insert_edit_into_file',
-       'replace_string_in_file', 'apply_patch',
+       'replace_string_in_file', 'apply_patch', 'edit_file',
        'multi_replace_file_content'].includes(t))                             return 'edit';
-  if (['grep', 'glob', 'grep_search', 'list_dir', 'findtextinfiles',
+  if (['grep', 'glob', 'grep_search', 'list_dir', 'read_directory', 'findtextinfiles',
        'filesearch', 'listdirectory', 'codebase', 'file_search',
        'semantic_search', 'findfiles', 'searchcodebase'].includes(t))         return 'grep_glob';
   if (['agent', 'task', 'spawn_subagent'].includes(t))                        return 'agent';

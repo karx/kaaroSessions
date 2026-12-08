@@ -214,6 +214,9 @@ test('toolNameToKey — Pi tool names', () => {
 test('toolNameToKey — command-code shell_command is bash', () => {
   assert.equal(toolNameToKey('shell_command'), 'bash_other');
   assert.equal(toolNameToKey('shell_command', 'git'), 'bash_git');
+  assert.equal(toolNameToKey('write_file'), 'write');
+  assert.equal(toolNameToKey('edit_file'), 'edit');
+  assert.equal(toolNameToKey('read_directory'), 'grep_glob');
 });
 
 test('toolNameToKey — Codex tool names (shell_command real CLI, exec_command legacy)', () => {

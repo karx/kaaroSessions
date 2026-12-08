@@ -27,7 +27,7 @@ export function parseCCRecords(records, sessionId, projectId) {
     project_id: projectId,
     project_label: deriveCCLabel(projectId),
     harness: 'command-code',
-    capabilities: { size_proxy: 'tool_calls' },
+    capabilities: { size_proxy: 'tokens_work' },
   });
 
   // Read title from .meta.json if it exists
