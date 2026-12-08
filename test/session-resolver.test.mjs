@@ -295,3 +295,22 @@ test('resolveSessionFile — locates command-code session by 8-char slug prefix'
     assert.equal(found.projectId, 'D--src-foo');
   } finally { rm(root, { recursive: true, force: true }); }
 });
+
+test('resolveSessionFile — locates antigravity-cli session by exact id and 8-char slug prefix', async () => {
+  const { mkdirSync: mk, writeFileSync: wr, rmSync: rm } = await import('fs');
+  const { tmpdir } = await import('os');
+  const root = join(tmpdir(), 'kaaro-agcli-slug-' + Date.now());
+  const sessionId = 'd8c1eb03-3545-4078-a163-fd186cc5dbe5';
+  mk(join(root, sessionId, '.system_generated', 'logs'), { recursive: true });
+  wr(join(root, sessionId, '.system_generated', 'logs', 'transcript.jsonl'), '{}\n', 'utf8');
+  try {
+    const exact = resolveSessionFile(sessionId, { harness: 'antigravity-cli', roots: { 'antigravity-cli': root } });
+    assert.ok(exact, 'antigravity-cli session located by exact id');
+    assert.equal(exact.sessionId, sessionId);
+    assert.ok(exact.filePath.endsWith('transcript.jsonl'));
+
+    const byPrefix = resolveSessionFile(sessionId.slice(0, 8), { harness: 'antigravity-cli', roots: { 'antigravity-cli': root } });
+    assert.ok(byPrefix, 'antigravity-cli session located by 8-char slug prefix');
+    assert.equal(byPrefix.sessionId, sessionId);
+  } finally { rm(root, { recursive: true, force: true }); }
+});

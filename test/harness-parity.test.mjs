@@ -214,6 +214,7 @@ import { getHarness } from '../hooks/registry.mjs';
 import { recordsToNormalized as ocToNorm } from '../hooks/adapters/opencode.mjs';
 import { recordsToNormalized as cpToNorm } from '../hooks/adapters/copilot.mjs';
 import { parseGrokRecords } from '../hooks/analyzers/analyze-grok.mjs';
+import { parseAntigravityCliRecords } from '../hooks/analyzers/analyze-antigravity-cli.mjs';
 
 const CAPABILITY_FIELDS = ['context_resets', 'ai_title', 'subagent_count', 'branches'];
 
@@ -269,6 +270,24 @@ const CAP_SESSION_BUILDERS = {
         ] },
     ];
     const s = parseAntigravityRecords(records, 'cap-ag');
+    enrichSession(s);
+    return s;
+  },
+
+  'antigravity-cli': () => {
+    const records = [
+      { step_index: 0, source: 'USER_EXPLICIT', type: 'USER_INPUT', status: 'DONE',
+        created_at: 't1', content: '<USER_REQUEST>rich prompt for antigravity-cli capability parity</USER_REQUEST>' },
+      { step_index: 1, source: 'SYSTEM', type: 'CONVERSATION_HISTORY', status: 'DONE', created_at: 't2' },
+      { step_index: 2, source: 'MODEL', type: 'PLANNER_RESPONSE', status: 'DONE',
+        created_at: 't3', model: 'gemini-4-neon-high',
+        input_tokens: 100, cache_read_tokens: 50, output_tokens: 20, content: 'ok',
+        tool_calls: [
+          { name: 'run_command', args: { CommandLine: '"git status"' } },
+          { name: 'invoke_subagent', args: { TypeName: '"research"', Role: '"Researcher"' } },
+        ] },
+    ];
+    const s = parseAntigravityCliRecords(records, 'cap-ag-cli', { title: 'Cap parity antigravity-cli' });
     enrichSession(s);
     return s;
   },

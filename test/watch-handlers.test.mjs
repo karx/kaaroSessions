@@ -83,6 +83,28 @@ test('processWatchFilename — antigravity overview.txt', () => {
   assert.equal(r.ctx.session_id, 'c7f6b422');
 });
 
+test('processWatchFilename — antigravity-cli matches transcript.jsonl and ignores transcript_full.jsonl', () => {
+  const hit = processWatchFilename(
+    'antigravity-cli',
+    'd8c1eb03-3545-4078-a163-fd186cc5dbe5/.system_generated/logs/transcript.jsonl',
+    ROOT,
+  );
+  assert.ok(hit);
+  assert.equal(hit.ctx.harness, 'antigravity-cli');
+  assert.equal(hit.ctx.session_id, 'd8c1eb03-3545-4078-a163-fd186cc5dbe5');
+  assert.equal(hit.ctx.slug, 'd8c1eb03');
+  assert.equal(hit.rebuildArg, null);
+
+  assert.equal(
+    processWatchFilename(
+      'antigravity-cli',
+      'd8c1eb03-3545-4078-a163-fd186cc5dbe5/.system_generated/logs/transcript_full.jsonl',
+      ROOT,
+    ),
+    null,
+  );
+});
+
 test('processWatchFilename — grok updates.jsonl', () => {
   const r = processWatchFilename(
     'grok',

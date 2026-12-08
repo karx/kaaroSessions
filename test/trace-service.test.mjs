@@ -444,3 +444,40 @@ test('buildTrace — harness without subagent_tree does not nest (pi)', () => {
   }
 });
 
+test('buildTrace — antigravity-cli transcript reconstructs turns, thinking, tokens, and tools', () => {
+  const dir = tempDir();
+  const convId = 'd8c1eb03-3545-4078-a163-fd186cc5dbe5';
+  const logsDir = join(dir, 'brain', convId, '.system_generated', 'logs');
+  mkdirSync(logsDir, { recursive: true });
+  const fp = join(logsDir, 'transcript.jsonl');
+  writeFileSync(fp, [
+    JSON.stringify({
+      step_index: 0, source: 'USER_EXPLICIT', type: 'USER_INPUT', status: 'DONE',
+      created_at: '2026-12-08T15:59:00Z',
+      content: '<USER_REQUEST>\nInspect trace support for antigravity-cli\n</USER_REQUEST>',
+    }),
+    JSON.stringify({
+      step_index: 1, source: 'MODEL', type: 'PLANNER_RESPONSE', status: 'DONE',
+      created_at: '2026-12-08T15:59:05Z',
+      model: 'gemini-4-neon-high',
+      input_tokens: 1000, cache_read_tokens: 2000, output_tokens: 150,
+      thinking: 'Checking the files.',
+      content: 'Read the file and verified.',
+      tool_calls: [{ name: 'read_file', args: { Path: '"/Users/dev/proj/a.mjs"' } }],
+    }),
+  ].join('\n'), 'utf8');
+  try {
+    const tree = createTraceService().buildTrace(fp, 'proj', convId, 'antigravity-cli');
+    assert.equal(tree.ai_title, 'Inspect trace support for antigravity-cli');
+    assert.equal(tree.segments.length, 1);
+    assert.equal(tree.segments[0].user_turns, 1);
+    assert.equal(tree.segments[0].assistant_turns, 1);
+    assert.equal(tree.segments[0].thinking_count, 1);
+    assert.equal(tree.segments[0].tool_summary.read_file, 1);
+    assert.equal(tree.segments[0].tokens.output, 150);
+    assert.equal(tree.segments[0].tokens.cache_read, 2000);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+

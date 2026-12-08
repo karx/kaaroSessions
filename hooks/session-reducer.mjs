@@ -24,6 +24,8 @@ export const FILE_OP_TOOLS = {
   replaceString: 'edit',
   applyPatch: 'edit',
   read_file: 'read',
+  write_file: 'write',
+  edit_file: 'edit',
   create_file: 'write',
   insert_edit_into_file: 'edit',
   replace_string_in_file: 'edit',

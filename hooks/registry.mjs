@@ -21,17 +21,20 @@
 
 import { deriveLabel } from './helpers/analyze-helpers.mjs';
 import {
-  CLAUDE_PROJECTS_ROOT, CODEX_HOME_ROOT, PI_SESSIONS_ROOT, ANTIGRAVITY_BRAIN_ROOT, GROK_SESSIONS_ROOT,
+  CLAUDE_PROJECTS_ROOT, CODEX_HOME_ROOT, PI_SESSIONS_ROOT, ANTIGRAVITY_BRAIN_ROOT,
+  ANTIGRAVITY_CLI_BRAIN_ROOT, GROK_SESSIONS_ROOT,
   OPENCODE_STORAGE_ROOT, COPILOT_WORKSPACE_STORAGE_ROOT, COMMANDCODE_PROJECTS_ROOT,
 } from './harness-paths.mjs';
 import { deriveGrokProjectId, deriveGrokLabel } from './helpers/grok-helpers.mjs';
 import { copilotWorkspaceLabel } from './helpers/copilot-helpers.mjs';
 import {
-  locateClaudeCodeSession, locateCodexSession, locatePiSession, locateAntigravitySession, locateGrokSession,
+  locateClaudeCodeSession, locateCodexSession, locatePiSession, locateAntigravitySession,
+  locateAntigravityCliSession, locateGrokSession,
   locateOpencodeSession, locateCopilotSession, locateCommandCodeSession,
 } from './session-locators.mjs';
 import path from 'node:path';
 import { parseJsonlFile } from './jsonl-io.mjs';
+import { readAntigravityCliSession } from './analyzers/analyze-antigravity-cli.mjs';
 import { readGrokSession } from './analyzers/analyze-grok.mjs';
 import { readOpencodeSession } from './analyzers/analyze-opencode.mjs';
 import { readCopilotSession } from './analyzers/analyze-copilot.mjs';
@@ -44,22 +47,26 @@ function readJsonlRecords(filePath) {
 import { recordsToNormalized as ccAdapter }   from './adapters/claude-code.mjs';
 import { recordsToNormalized as codexAdapter } from './adapters/codex.mjs';
 import { recordsToNormalized as piAdapter }   from './adapters/pi.mjs';
-import { recordsToNormalized as agAdapter }   from './adapters/antigravity.mjs';
-import { recordsToNormalized as grokAdapter } from './adapters/grok.mjs';
-import { recordsToNormalized as ocAdapter }   from './adapters/opencode.mjs';
-import { recordsToNormalized as cpAdapter }   from './adapters/copilot.mjs';
-import { recordsToNormalized as cmdAdapter }  from './adapters/command-code.mjs';
+import { recordsToNormalized as agAdapter }    from './adapters/antigravity.mjs';
+import { recordsToNormalized as agCliAdapter } from './adapters/antigravity-cli.mjs';
+import { recordsToNormalized as grokAdapter }  from './adapters/grok.mjs';
+import { recordsToNormalized as ocAdapter }    from './adapters/opencode.mjs';
+import { recordsToNormalized as cpAdapter }    from './adapters/copilot.mjs';
+import { recordsToNormalized as cmdAdapter }   from './adapters/command-code.mjs';
 
 export {
-  CODEX_HOME_ROOT, PI_SESSIONS_ROOT, ANTIGRAVITY_BRAIN_ROOT, GROK_SESSIONS_ROOT, OPENCODE_STORAGE_ROOT,
-  COPILOT_WORKSPACE_STORAGE_ROOT, COMMANDCODE_PROJECTS_ROOT,
+  CODEX_HOME_ROOT, PI_SESSIONS_ROOT, ANTIGRAVITY_BRAIN_ROOT, ANTIGRAVITY_CLI_BRAIN_ROOT,
+  GROK_SESSIONS_ROOT, OPENCODE_STORAGE_ROOT, COPILOT_WORKSPACE_STORAGE_ROOT, COMMANDCODE_PROJECTS_ROOT,
 } from './harness-paths.mjs';
 
 function derivePiLabel(slug) {
   return deriveLabel(slug.replace(/^--/, '').replace(/--$/, ''));
 }
 
-export const HARNESS_IDS = ['claude-code', 'codex', 'pi', 'antigravity', 'grok', 'opencode', 'copilot', 'command-code'];
+export const HARNESS_IDS = [
+  'claude-code', 'codex', 'pi', 'antigravity', 'antigravity-cli',
+  'grok', 'opencode', 'copilot', 'command-code',
+];
 
 function opencodeSlug(sessionId) {
   return sessionId.replace(/^ses_/, '').slice(0, 8);
@@ -244,6 +251,46 @@ export const HARNESS_REGISTRY = [
         return `--session=antigravity/${parts[convIdx]}`;
       },
 
+    },
+  },
+  {
+    id: 'antigravity-cli',
+    label: 'Antigravity CLI',
+    adapter: agCliAdapter,
+    scan: { module: './analyzers/analyze-antigravity-cli.mjs', export: 'scanAntigravityCliSessions' },
+    locateSession: locateAntigravityCliSession,
+    readSessionRecords: readAntigravityCliSession,
+    roots: [ANTIGRAVITY_CLI_BRAIN_ROOT],
+    capabilities: {
+      tokens: true, pulse: true, trace: true,
+      context_resets: true, ai_title: true, subagent_count: true, branches: false,
+      phase: true,
+      size_proxy: 'tokens_work',
+    },
+    watch: {
+      // Match compact transcript.jsonl (and overview.txt fallback), NOT
+      // transcript_full.jsonl — both are written on every step, so watching
+      // both would duplicate every live pulse.
+      matchLogFile: (rel) => {
+        const n = rel.replace(/\\/g, '/');
+        return n.endsWith('/.system_generated/logs/transcript.jsonl')
+          || n.endsWith('/.system_generated/logs/overview.txt');
+      },
+      ctxFromPath(relPath) {
+        const parts = relPath.replace(/\\/g, '/').split('/');
+        const convIdx = parts.findIndex((p, i) =>
+          parts[i + 1] === '.system_generated' && parts[i + 2] === 'logs'
+        );
+        if (convIdx < 0) return null;
+        const session_id = parts[convIdx];
+        return {
+          harness: 'antigravity-cli', session_id,
+          slug: session_id.slice(0, 8),
+          project_id: null,
+          project_label: 'antigravity-cli',
+        };
+      },
+      rebuildArg: () => null,
     },
   },
   {

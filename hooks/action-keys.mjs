@@ -38,8 +38,8 @@ export function isBashToolName(name) {
 export function toolNameToKey(name, category = null) {
   const t = (name || '').toLowerCase().trim();
   if (['read', 'view_file', 'read_file', 'readfile'].includes(t))           return 'read';
-  if (['write', 'write_to_file', 'createfile', 'create_file'].includes(t))   return 'write';
-  if (['edit', 'replace_file_content', 'search_replace',
+  if (['write', 'write_to_file', 'write_file', 'createfile', 'create_file'].includes(t))   return 'write';
+  if (['edit', 'edit_file', 'replace_file_content', 'search_replace',
        'strreplace', 'editnotebook', 'editfile', 'replacestring',
        'applypatch', 'insert_edit_into_file',
        'replace_string_in_file', 'apply_patch',
@@ -47,13 +47,13 @@ export function toolNameToKey(name, category = null) {
   if (['grep', 'glob', 'grep_search', 'list_dir', 'findtextinfiles',
        'filesearch', 'listdirectory', 'codebase', 'file_search',
        'semantic_search', 'findfiles', 'searchcodebase'].includes(t))         return 'grep_glob';
-  if (['agent', 'task', 'spawn_subagent'].includes(t))                        return 'agent';
+  if (['agent', 'task', 'spawn_subagent', 'invoke_subagent'].includes(t))     return 'agent';
   if (isBashToolName(t)) {
     if (category === 'git')                                                   return 'bash_git';
     if (['npm', 'npx', 'node', 'python'].includes(category))                 return 'bash_run';
     return 'bash_other';
   }
-  if (['web_fetch', 'webfetch', 'web_search', 'websearch',
+  if (['web_fetch', 'webfetch', 'web_search', 'websearch', 'search_web',
        'web search:', 'fetchwebpage'].includes(t))                            return 'web';
   return 'other';
 }

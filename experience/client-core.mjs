@@ -147,7 +147,8 @@ export function hexPath(r) {
 // No blue-family hues: Register A retired navy chrome; ticks/fills still encode identity.
 export const HARNESS_MARK = {
   'claude-code': '#2a9d8f', codex: '#d9534f', pi: '#ff9944', antigravity: '#44cc88',
-  grok: '#cc4488', opencode: '#aacc44', copilot: '#c070b0', 'command-code': '#ffcc44',
+  'antigravity-cli': '#33d6a6', grok: '#cc4488', opencode: '#aacc44', copilot: '#c070b0',
+  'command-code': '#ffcc44',
 };
 export const HARNESS_FILL_OPACITY = 1;
 

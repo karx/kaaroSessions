@@ -11,6 +11,9 @@ export const PI_SESSIONS_ROOT      = path.join(os.homedir(), '.pi', 'agent', 'se
 export const ANTIGRAVITY_BRAIN_ROOT = path.join(
   os.homedir(), '.gemini', 'antigravity', 'brain'
 );
+export const ANTIGRAVITY_CLI_BRAIN_ROOT = path.join(
+  os.homedir(), '.gemini', 'antigravity-cli', 'brain'
+);
 export const GROK_SESSIONS_ROOT = path.join(os.homedir(), '.grok', 'sessions');
 export const OPENCODE_STORAGE_ROOT = path.join(
   os.homedir(), '.local', 'share', 'opencode', 'storage'

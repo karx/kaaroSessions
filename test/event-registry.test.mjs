@@ -222,6 +222,15 @@ test('toolNameToKey — Codex tool names (shell_command real CLI, exec_command l
   assert.equal(toolNameToKey('apply_patch'), 'edit');
 });
 
+test('toolNameToKey — Antigravity CLI tool names', () => {
+  assert.equal(toolNameToKey('read_file'), 'read');
+  assert.equal(toolNameToKey('write_file'), 'write');
+  assert.equal(toolNameToKey('edit_file'), 'edit');
+  assert.equal(toolNameToKey('run_command', 'node'), 'bash_run');
+  assert.equal(toolNameToKey('invoke_subagent'), 'agent');
+  assert.equal(toolNameToKey('search_web'), 'web');
+});
+
 test('toolNameToKey — unknown returns other', () => {
   assert.equal(toolNameToKey('UnknownTool'), 'other');
   assert.equal(toolNameToKey(''),            'other');

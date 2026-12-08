@@ -9,7 +9,8 @@
 import fs   from 'fs';
 import path from 'path';
 import {
-  CLAUDE_PROJECTS_ROOT, CODEX_HOME_ROOT, PI_SESSIONS_ROOT, ANTIGRAVITY_BRAIN_ROOT, GROK_SESSIONS_ROOT,
+  CLAUDE_PROJECTS_ROOT, CODEX_HOME_ROOT, PI_SESSIONS_ROOT, ANTIGRAVITY_BRAIN_ROOT,
+  ANTIGRAVITY_CLI_BRAIN_ROOT, GROK_SESSIONS_ROOT,
   OPENCODE_STORAGE_ROOT, COPILOT_WORKSPACE_STORAGE_ROOT, COMMANDCODE_PROJECTS_ROOT,
 } from './harness-paths.mjs';
 
@@ -204,6 +205,38 @@ export function locateAntigravitySession(sessionId, root = ANTIGRAVITY_BRAIN_ROO
     return { filePath: overview, projectId: null, sessionId };
   }
 
+  return null;
+}
+
+/**
+ * @param {string} sessionId — Antigravity CLI conversation id (or 8-char slug prefix)
+ * @param {string} [root]
+ * @returns {{ filePath: string, projectId: null, sessionId: string }|null}
+ */
+export function locateAntigravityCliSession(sessionId, root = ANTIGRAVITY_CLI_BRAIN_ROOT) {
+  if (!sessionId || !fs.existsSync(root)) return null;
+
+  const findLog = (convId) => {
+    const sessionDir = path.join(root, convId, '.system_generated', 'logs');
+    for (const name of ['transcript.jsonl', 'transcript_full.jsonl', 'overview.txt']) {
+      const candidate = path.join(sessionDir, name);
+      if (fs.existsSync(candidate)) return candidate;
+    }
+    return null;
+  };
+
+  const exact = findLog(sessionId);
+  if (exact) return { filePath: exact, projectId: null, sessionId };
+
+  if (sessionId.length < SLUG_MIN_LEN) return null;
+  const needle = sessionId.toLowerCase();
+  let names;
+  try { names = fs.readdirSync(root); } catch { return null; }
+  for (const name of names) {
+    if (!name.toLowerCase().startsWith(needle)) continue;
+    const hit = findLog(name);
+    if (hit) return { filePath: hit, projectId: null, sessionId: name };
+  }
   return null;
 }
 

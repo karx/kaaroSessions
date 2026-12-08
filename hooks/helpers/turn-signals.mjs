@@ -22,7 +22,7 @@ export function finalTurnSignal(text, harness, ts, signalId) {
 
 export function inputToolSignal(tool, id, harness, ts) {
   if (!/(?:^|[._])request_user_input(?:_async)?$/.test(tool)
-    && !['AskUserQuestion', 'ExitPlanMode'].includes(tool)) return null;
+    && !['AskUserQuestion', 'ExitPlanMode', 'ask_question'].includes(tool)) return null;
   return { kind: 'input_required', harness, ts, signal_id: id || undefined,
     reason: tool === 'ExitPlanMode' ? 'approval' : 'question_tool' };
 }

@@ -5,8 +5,11 @@ import {
 } from '../hooks/registry.mjs';
 
 test('HARNESS_REGISTRY — known harnesses', () => {
-  assert.deepEqual(HARNESS_IDS, ['claude-code', 'codex', 'pi', 'antigravity', 'grok', 'opencode', 'copilot', 'command-code']);
-  assert.equal(HARNESS_REGISTRY.length, 8);
+  assert.deepEqual(HARNESS_IDS, [
+    'claude-code', 'codex', 'pi', 'antigravity', 'antigravity-cli',
+    'grok', 'opencode', 'copilot', 'command-code',
+  ]);
+  assert.equal(HARNESS_REGISTRY.length, 9);
 });
 
 test('getHarness — claude-code watch config', () => {
@@ -57,6 +60,24 @@ test('getHarness — antigravity matches nested log paths', () => {
   assert.equal(ctx.session_id, 'c7f6b422');
 });
 
+test('getHarness — antigravity-cli matches compact transcript only and reports token capability', () => {
+  const h = getHarness('antigravity-cli');
+  assert.ok(h);
+  assert.ok(h.watch.matchLogFile('d8c1eb03/.system_generated/logs/transcript.jsonl'));
+  assert.ok(h.watch.matchLogFile('d8c1eb03/.system_generated/logs/overview.txt'));
+  assert.equal(h.watch.matchLogFile('d8c1eb03/.system_generated/logs/transcript_full.jsonl'), false);
+  assert.equal(h.watch.matchLogFile('d8c1eb03/other.jsonl'), false);
+  assert.equal(h.capabilities.tokens, true);
+  assert.equal(h.capabilities.trace, true);
+  assert.equal(h.capabilities.size_proxy, 'tokens_work');
+
+  const ctx = h.watch.ctxFromPath('d8c1eb03-3545-4078-a163-fd186cc5dbe5/.system_generated/logs/transcript.jsonl');
+  assert.equal(ctx.harness, 'antigravity-cli');
+  assert.equal(ctx.session_id, 'd8c1eb03-3545-4078-a163-fd186cc5dbe5');
+  assert.equal(ctx.slug, 'd8c1eb03');
+  assert.equal(h.watch.rebuildArg('d8c1eb03/.system_generated/logs/transcript.jsonl'), null);
+});
+
 test('getEnabledHarnesses — filters by id list', () => {
   const enabled = getEnabledHarnesses(['pi', 'antigravity']);
   assert.equal(enabled.length, 2);
@@ -87,7 +108,7 @@ test('adapter functions produce NormalizedRecords (smoke)', async () => {
 test('copilot watch config exposes resolveProjectLabel; others omit it', () => {
   const cp = getHarness('copilot');
   assert.equal(typeof cp.watch.resolveProjectLabel, 'function');
-  for (const id of ['claude-code', 'codex', 'pi', 'antigravity', 'grok', 'opencode']) {
+  for (const id of ['claude-code', 'codex', 'pi', 'antigravity', 'antigravity-cli', 'grok', 'opencode']) {
     assert.equal(getHarness(id).watch.resolveProjectLabel, undefined, `${id} should omit it`);
   }
 });
@@ -107,7 +128,7 @@ test('loadScanner resolves a callable scanner from the descriptor', async () => 
 });
 
 test('trace-capable file harnesses expose locateSession', () => {
-  for (const id of ['claude-code', 'codex', 'pi', 'antigravity', 'grok']) {
+  for (const id of ['claude-code', 'codex', 'pi', 'antigravity', 'antigravity-cli', 'grok']) {
     assert.equal(typeof getHarness(id).locateSession, 'function', `${id}: locateSession`);
   }
 });

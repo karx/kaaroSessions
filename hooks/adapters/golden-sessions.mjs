@@ -148,6 +148,47 @@ export const GOLDEN_SESSIONS = {
     { step_index: 5, source: 'MODEL', type: 'BRAND_NEW_STEP', status: 'DONE', created_at: '2026-06-07T00:15:42Z' },
   ],
 
+  'antigravity-cli': [
+    {
+      step_index: 0, source: 'USER_EXPLICIT', type: 'USER_INPUT', status: 'DONE',
+      created_at: '2026-12-08T15:59:02Z',
+      content: '<USER_REQUEST>\nCheck the harness pipeline and run tests\n</USER_REQUEST>',
+    },
+    {
+      step_index: 1, source: 'SYSTEM', type: 'EPHEMERAL_MESSAGE', status: 'DONE',
+      created_at: '2026-12-08T15:59:03Z', content: 'Reminder: follow TDD.',
+    },
+    {
+      step_index: 2, source: 'MODEL', type: 'PLANNER_RESPONSE', status: 'DONE',
+      created_at: '2026-12-08T15:59:04Z',
+      model: 'gemini-4-neon-high',
+      input_tokens: 9958, cache_read_tokens: 0, output_tokens: 161,
+      thinking: 'Let me read the registry and check git status.',
+      content: 'Checking the registry and repository status.',
+      tool_calls: [
+        { name: 'read_file', args: { Path: '"/Users/dev/proj/hooks/registry.mjs"' } },
+        { name: 'run_command', args: { CommandLine: '"git status"', WaitMsBeforeAsync: '5000' } },
+      ],
+    },
+    {
+      step_index: 3, source: 'MODEL', type: 'GENERIC', status: 'DONE',
+      created_at: '2026-12-08T15:59:05Z', content: 'Showing lines 1-20 of 20',
+    },
+    {
+      step_index: 4, source: 'MODEL', type: 'GENERIC', status: 'DONE',
+      created_at: '2026-12-08T15:59:06Z', content: 'Command exited with code 1.\n\nCommand output:\nfatal: error',
+    },
+    {
+      step_index: 5, source: 'MODEL', type: 'PLANNER_RESPONSE', status: 'DONE',
+      created_at: '2026-12-08T15:59:10Z',
+      model: 'gemini-4-neon-high',
+      input_tokens: 3029, cache_read_tokens: 7892, output_tokens: 120,
+      content: 'All checks complete.',
+      tool_calls: [],
+    },
+    { step_index: 6, source: 'MODEL', type: 'BRAND_NEW_CLI_STEP', status: 'DONE', created_at: '2026-12-08T15:59:11Z' },
+  ],
+
   'grok': [
     {
       timestamp: 1780830790, method: 'session/update',

@@ -21,8 +21,9 @@ import { EVENT_TYPES } from '../../experience/audio/event-registry.mjs';
 import { recordsToNormalized as ccToNorm }   from '../../hooks/adapters/claude-code.mjs';
 import { recordsToNormalized as codexToNorm } from '../../hooks/adapters/codex.mjs';
 import { recordsToNormalized as piToNorm }   from '../../hooks/adapters/pi.mjs';
-import { recordsToNormalized as agToNorm }   from '../../hooks/adapters/antigravity.mjs';
-import { recordsToNormalized as grokToNorm } from '../../hooks/adapters/grok.mjs';
+import { recordsToNormalized as agToNorm }    from '../../hooks/adapters/antigravity.mjs';
+import { recordsToNormalized as agCliToNorm } from '../../hooks/adapters/antigravity-cli.mjs';
+import { recordsToNormalized as grokToNorm }  from '../../hooks/adapters/grok.mjs';
 import { recordsToNormalized as ocToNorm }   from '../../hooks/adapters/opencode.mjs';
 import { recordsToNormalized as cpToNorm }   from '../../hooks/adapters/copilot.mjs';
 import { recordsToNormalized as cmdToNorm }  from '../../hooks/adapters/command-code.mjs';
@@ -32,8 +33,9 @@ const ADAPTERS = {
   'claude-code': ccToNorm,
   'codex':       codexToNorm,
   'pi':          piToNorm,
-  'antigravity': agToNorm,
-  'grok':        grokToNorm,
+  'antigravity':     agToNorm,
+  'antigravity-cli': agCliToNorm,
+  'grok':            grokToNorm,
   'opencode':    ocToNorm,
   'copilot':     cpToNorm,
   'command-code': cmdToNorm,

@@ -119,3 +119,11 @@ test('Final-question fallback: statements and rhetorical questions stay turn_com
     assert.equal(finalTurnSignal(text, 'codex', 0).kind, 'turn_complete', JSON.stringify(text));
   }
 });
+
+test('inputToolSignal recognizes ask_question (Antigravity CLI)', async () => {
+  const { inputToolSignal } = await import('../hooks/helpers/turn-signals.mjs');
+  const sig = inputToolSignal('ask_question', null, 'antigravity-cli', '2026-12-08T16:00:00Z');
+  assert.equal(sig?.kind, 'input_required');
+  assert.equal(sig?.harness, 'antigravity-cli');
+  assert.equal(sig?.reason, 'question_tool');
+});

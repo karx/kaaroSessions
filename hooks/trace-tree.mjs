@@ -27,11 +27,11 @@ function _sanitizeInput(name, input) {
   if (['read', 'view_file', 'read_file'].includes(n))
     return { file_path: String(input.file_path || '').replace(/\\/g, '/') };
 
-  if (['write', 'write_to_file'].includes(n))
+  if (['write', 'write_to_file', 'write_file'].includes(n))
     // deliberately omit content — can be megabytes
     return { file_path: String(input.file_path || '').replace(/\\/g, '/') };
 
-  if (['edit', 'multiedit', 'strreplace', 'editnotebook',
+  if (['edit', 'edit_file', 'multiedit', 'strreplace', 'editnotebook',
        'replace_file_content', 'search_replace'].includes(n)) {
     const r = { file_path: String(input.file_path || '').replace(/\\/g, '/') };
     if (typeof input.old_string === 'string') r.old_string = input.old_string.slice(0, 160);
@@ -45,12 +45,12 @@ function _sanitizeInput(name, input) {
   if (n === 'glob')
     return { pattern: input.pattern || input.glob_pattern || '' };
 
-  if (['agent', 'task'].includes(n)) {
+  if (['agent', 'task', 'invoke_subagent'].includes(n)) {
     const desc = input.description || input.prompt || '';
     return { description: typeof desc === 'string' ? desc.slice(0, 400) : '' };
   }
 
-  if (['websearch', 'toolsearch'].includes(n))
+  if (['websearch', 'search_web', 'toolsearch'].includes(n))
     return { query: input.query || '' };
 
   if (n === 'webfetch')
